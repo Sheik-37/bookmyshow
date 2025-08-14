@@ -1,0 +1,187 @@
+// Page load handler
+window.onload = function() {
+    console.log('Page loaded successfully');
+};
+
+const movies = [
+    {
+        title: "The Greatest Of All Time",
+        language: "Tamil",
+        format: "IMAX",
+        timings: ["10:00 AM", "1:30 PM", "6:00 PM"],
+        theater: "SPR Cinecastle : Salem",
+        poster: "https://via.placeholder.com/150x200.png?text=Good+Bad+Ugly"
+    },
+    {
+        title: "Good Bad Ugly", 
+        language: "Tamil",
+        format: "2D",
+        timings: ["11:00 AM", "2:30 PM", "7:00 PM"],
+        theater: "Sri Sakthi Cinemas : Erode",
+        poster: "https://via.placeholder.com/150x200.png?text=Idly+Kadai"
+    },
+    {
+        title: "Vikram",
+        language: "Tamil",
+        format: "IMAX",
+        timings: ["9:30 AM", "12:30 PM", "3:30 PM", "6:30 PM"],
+        theater: "PVR Cinemas : Coimbatore",
+        poster: "https://via.placeholder.com/150x200.png?text=Vikram"
+    }
+    // You can add the rest of the movies here
+];
+
+const moviesContainer = document.getElementById('movies-container');
+
+movies.forEach(movie => {
+    const movieCard = document.createElement('div');
+    movieCard.className = 'movie-card';
+    movieCard.innerHTML = `
+        <h2>${movie.title} (${movie.language}, ${movie.format})</h2>
+        <p>Theater: ${movie.theater}</p>
+        <p>Showtimes: ${movie.timings.join(', ')}</p>
+        <button onclick="showBookingForm('${movie.title}', '${movie.theater}')">Book Tickets</button>
+        <div id="form-${movie.title.replace(/\s+/g, '-')}" class="booking-form">
+            <h3>Book Tickets for ${movie.title}</h3>
+            <p>Theater: ${movie.theater}</p>
+            <label>Showtime:
+                <select id="time-${movie.title.replace(/\s+/g, '-')}">
+                    ${movie.timings.map(time => `<option>${time}</option>`).join('')}
+                </select>
+            </label>
+            <div class="seat-map" id="seats-${movie.title.replace(/\s+/g, '-')}"></div>
+            <button onclick="confirmBooking('${movie.title.replace(/\s+/g, '-')}')">Confirm Booking</button>
+        </div>
+    `;
+    moviesContainer.appendChild(movieCard);
+});
+
+function showBookingForm(movieTitle, theater) {
+    const formId = `form-${movieTitle.replace(/\s+/g, '-')}`;
+    document.querySelectorAll('.booking-form').forEach(form => {
+        form.style.display = 'none';
+    });
+    document.getElementById(formId).style.display = 'block';
+
+    const seatMap = document.getElementById(`seats-${movieTitle.replace(/\s+/g, '-')}`);
+    seatMap.innerHTML = '';
+    for (let i = 1; i <= 50; i++) {
+        const seat = document.createElement('div');
+        seat.className = 'seat';
+        seat.textContent = i;
+        seat.onclick = function() {
+            this.classList.toggle('selected');
+        };
+        seatMap.appendChild(seat);
+    }
+}
+
+function confirmBooking(movieId) {
+    const selectedTime = document.getElementById(`time-${movieId}`).value;
+    const selectedSeats = document.querySelectorAll(`#seats-${movieId} .seat.selected`);
+    const seats = Array.from(selectedSeats).map(seat => seat.textContent).join(', ');
+
+    if (seats.length === 0) {
+        alert('Please select at least one seat');
+        return;
+    }
+
+    const modal = document.createElement('div');
+    modal.style.position = 'fixed';
+    modal.style.top = '0';
+    modal.style.left = '0';
+    modal.style.width = '100%';
+    modal.style.height = '100%';
+    modal.style.backgroundColor = 'rgba(0,0,0,0.7)';
+    modal.style.display = 'flex';
+    modal.style.justifyContent = 'center';
+    modal.style.alignItems = 'center';
+    modal.style.zIndex = '1000';
+
+    const movie = movies.find(m => m.title.replace(/\s+/g, '-') === movieId);
+
+    modal.innerHTML = `
+        <div style="background: white; padding: 0; max-width: 500px; border-radius: 8px; overflow: hidden;">
+            <div style="background: #e50914; padding: 20px; color: white; text-align: center;">
+                <h2 style="margin: 0; font-size: 24px;">BOOKMYSHOW</h2>
+                <p style="margin: 5px 0 0; font-size: 16px;">Your Movie Ticket</p>
+            </div>
+            <div style="padding: 25px;">
+                <div style="display: flex; margin-bottom: 20px; align-items: center;">
+                    <div style="width: 100px; height: 150px; margin-right: 20px; border-radius: 4px; overflow: hidden;">
+                        <img src="${movie.poster}" style="width: 100%; height: 100%; object-fit: cover;" alt="Movie Poster">
+                    </div>
+                    <div>
+                        <h3 style="margin: 0 0 5px; color: #e50914;">${movie.title}</h3>
+                        <p style="margin: 5px 0;"><strong>Theater:</strong> ${movie.theater}</p>
+                        <p style="margin: 5px 0;"><strong>Showtime:</strong> ${selectedTime}</p>
+                    </div>
+                </div>
+                <div style="background: #f9f9f9; padding: 15px; border-radius: 4px; margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                        <div>
+                            <p style="margin: 0; font-size: 13px; color: #777;">SEATS</p>
+                            <p style="margin: 5px 0 0;">${seats}</p>
+                        </div>
+                        <div>
+                            <p style="margin: 0; font-size: 13px; color: #777;">TOTAL</p>
+                            <p style="margin: 5px 0 0; color: #e50914;">₹${seats.split(',').length * 180}</p>
+                        </div>
+                    </div>
+                    <div style="border-top: 1px dashed #ddd; padding-top: 10px; text-align: center;">
+                        <p style="margin: 0 0 10px; font-size: 12px; color: #777;">Booking Ref: BMS${Math.floor(Math.random() * 1000000)}</p>
+                        <p style="margin: 5px 0 0; font-size: 10px; color: #777;">Please show this reference at theater entrance</p>
+                    </div>
+                </div>
+                <button onclick="window.print()" style="background: #28a745; color: white; padding: 10px 20px; border-radius: 5px; margin-right: 10px;">Print Ticket</button>
+                <button onclick="this.parentElement.parentElement.parentElement.remove()" style="background: #e50914; color: white; padding: 10px 20px; border-radius: 5px;">Close</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+}
+
+// Chatbot script
+const chatMessages = document.getElementById('chat-messages');
+const userInput = document.getElementById('user-input');
+const sendButton = document.getElementById('send-button');
+
+function appendMessage(message, className) {
+    const messageDiv = document.createElement('div');
+    messageDiv.classList.add('message', className);
+    messageDiv.textContent = message;
+    chatMessages.appendChild(messageDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function getBotResponse(userMessage) {
+    userMessage = userMessage.toLowerCase();
+
+    if (userMessage.includes('hello') || userMessage.includes('hi')) {
+        return 'Hey there! 🎬 Ready to catch a movie? Type "movies" to see what\'s playing!';
+    } else if (userMessage.includes('movies')) {
+        const movieList = movies.map(m => `🎥 ${m.title} (${m.format}) at ${m.theater}`).join('\n');
+        return `Currently showing:\n${movieList}\n\nType "book [movie name]" to book tickets!`;
+    } else {
+        return 'Hmm... I didn\'t get that. Try asking about movies or bookings.';
+    }
+}
+
+sendButton.addEventListener('click', () => {
+    const message = userInput.value.trim();
+    if (message) {
+        appendMessage(message, 'user-message');
+        userInput.value = '';
+
+        setTimeout(() => {
+            const botResponse = getBotResponse(message);
+            appendMessage(botResponse, 'bot-message');
+        }, 500);
+    }
+});
+
+userInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+        sendButton.click();
+    }
+});
